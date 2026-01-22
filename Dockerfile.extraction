@@ -1,0 +1,40 @@
+# =============================================================================
+# Dockerfile.extraction — Imagen liviana para el script de extracción de datos
+# =============================================================================
+# Conteneriza el script de extracción (APIs, web scraping, CSV) y la carga a
+# la capa raw en GCS. Diseñado para ser reutilizable por orquestadores
+# (Airflow, Prefect) o ejecución directa con docker run.
+#
+# Construcción:  docker build -f Dockerfile.extraction -t pipeline-extraction:latest .
+# Ejecución:     docker run --env-file .env -v /ruta/credenciales.json:/secrets/credenciales.json pipeline-extraction:latest
+#                (montar .env y GOOGLE_APPLICATION_CREDENTIALS según tu entorno)
+# =============================================================================
+
+# Imagen base liviana: solo Python 3.10 y entorno mínimo (Avance 2: python:3.10-slim)
+FROM python:3.10-slim
+
+# Evita buffers de salida para que los logs se vean en tiempo real
+ENV PYTHONUNBUFFERED=1
+# Raíz del proyecto dentro del contenedor
+ENV WORKDIR_APP=/app
+WORKDIR ${WORKDIR_APP}
+
+# Copia únicamente el archivo de dependencias necesarias para extracción y carga a GCS
+# (requests, beautifulsoup4, pandas, geopy, google-cloud-storage, python-dotenv)
+COPY requirements-extraction.txt .
+
+# Instala las dependencias desde requirements-extraction.txt (sin caché para reducir tamaño)
+RUN pip install --no-cache-dir -r requirements-extraction.txt
+
+# Copia el código fuente del pipeline: extracción y módulo de carga/validación a GCS
+COPY src/ ./src/
+
+# Copia los datos de ejemplo (p. ej. AB_NYC.csv) para que la extracción desde CSV funcione
+# sin montar volúmenes. Si usas otra ruta o montas ./data, se puede sobreescribir.
+COPY data/ ./data/
+
+# ENTRYPOINT claro: ejecuta el módulo de extracción como script principal.
+# El módulo run_extraction_pipeline realiza: APIs, scraping, CSV → validación → carga a GCS.
+# Variables requeridas (mediante --env-file o -e): GOOGLE_BUCKET_NAME, GOOGLE_APPLICATION_CREDENTIALS.
+# Opcional: montar .env con -v ./.env:/.env o pasar variables con -e.
+ENTRYPOINT ["python", "-m", "src.extraction.extract_data"]

@@ -1,0 +1,91 @@
+name: 'Pipeline de Datos CI'
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validate_dag:
+    name: 'Validar DAG, dbt parse y pytest'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 'Checkout del código'
+        uses: actions/checkout@v4
+
+      - name: 'Configurar Python 3.10'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: 'Instalar dependencias'
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 'Verificar sintaxis del DAG de Airflow'
+        run: python -m compileall airflow/dags/
+
+      - name: 'dbt deps y dbt parse'
+        run: |
+          cd src/transformation
+          dbt deps
+          dbt parse
+
+      - name: 'pytest'
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: pytest tests/ -v
+
+  dbt_test:
+    name: 'dbt test (BigQuery)'
+    runs-on: ubuntu-latest
+    if: ${{ secrets.GCP_SA_KEY != '' }}
+
+    steps:
+      - name: 'Checkout del código'
+        uses: actions/checkout@v4
+
+      - name: 'Configurar Python 3.10'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: 'Instalar dependencias'
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 'Perfil dbt y credenciales para dbt test'
+        env:
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+          BIGQUERY_PROJECT_ID: ${{ secrets.BIGQUERY_PROJECT_ID }}
+          BIGQUERY_DATASET: ${{ secrets.BIGQUERY_DATASET }}
+        run: |
+          mkdir -p .dbt_ci
+          export PROJECT_ID="${BIGQUERY_PROJECT_ID:-proyecto-elt}"
+          export DATASET_ID="${BIGQUERY_DATASET:-pipeline_db}"
+          cat > .dbt_ci/profiles.yml << PROFILE
+          nyc_data_warehouse:
+            target: ci
+            outputs:
+              ci:
+                type: bigquery
+                method: service-account
+                project: ${PROJECT_ID}
+                dataset: ${DATASET_ID}
+                keyfile: /tmp/gcp-key.json
+                location: US
+          PROFILE
+          printf '%s' "$GCP_SA_KEY" > /tmp/gcp-key.json
+
+      - name: 'dbt deps, compile y test'
+        env:
+          DBT_PROFILES_DIR: ${{ github.workspace }}/.dbt_ci
+        run: |
+          cd src/transformation
+          dbt deps
+          dbt compile --target ci
+          dbt test --target ci

@@ -1,0 +1,37 @@
+__pycache__/
+.venv
+.dbt_ci/
+logs/
+data/
+secrets/google-cloud-credenciales.json
+gcp_credentials.json
+env/
+*.key
+*.pem
+*.crt
+.envrc
+*.env
+.env/
+.env
+secrets
+
+# Windows: metadatos de carpeta (desktop.ini)
+desktop.ini
+
+# macOS: metadatos de Finder
+.DS_Store
+
+# Jupyter: checkpoints de notebooks
+.ipynb_checkpoints/
+
+# pytest / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# dbt: identificador de telemetría por máquina
+dbt_profiles/.user.yml
+
+# Permitir archivo de ejemplo de variables de entorno
+!env.example
+!.env.example

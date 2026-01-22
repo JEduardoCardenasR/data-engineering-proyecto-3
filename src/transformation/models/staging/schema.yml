@@ -1,0 +1,43 @@
+version: 2
+
+models:
+  - name: stg_listings
+    description: "Listados de Airbnb normalizados y limpios desde nyc_raw."
+    columns:
+      - name: listing_id
+        description: "ID único del listado."
+        tests:
+          - unique
+          - not_null
+      - name: price
+        description: "Precio del listado."
+        tests:
+          - not_null
+      - name: host_id
+        description: "ID del anfitrión."
+        tests:
+          - not_null
+
+  - name: stg_attractions
+    description: "Atracciones desde raw, con coordenadas."
+    columns:
+      - name: nombre_atraccion
+        description: "Nombre de la atracción."
+        tests:
+          - not_null
+
+  - name: stg_museums
+    description: "Museos desde raw, con coordenadas."
+    columns:
+      - name: nombre_museo
+        description: "Nombre del museo."
+        tests:
+          - not_null
+
+  - name: stg_currencies
+    description: "Cotizaciones BCRA normalizadas."
+    columns:
+      - name: codigo_moneda
+        description: "Código de la moneda."
+        tests:
+          - not_null

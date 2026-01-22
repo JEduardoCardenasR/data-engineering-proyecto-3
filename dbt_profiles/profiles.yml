@@ -1,0 +1,12 @@
+nyc_data_warehouse:
+  outputs:
+    dev:
+      type: bigquery
+      method: service-account
+      project: proyecto-elt
+      dataset: pipeline_db
+      keyfile: /opt/airflow/secrets/google-cloud-credenciales.json
+      location: US
+      threads: 1
+      priority: interactive
+  target: dev

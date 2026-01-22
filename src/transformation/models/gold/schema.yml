@@ -1,0 +1,88 @@
+version: 2
+
+models:
+  - name: dm_listings
+    description: "Tabla de hechos central que contiene todos los listados de Airbnb, enriquecidos con métricas clave y la información de la atracción más cercana. Es la base para análisis exploratorios y visualizaciones detalladas a nivel de listado individual."
+    columns:
+      - name: listing_id
+        description: "ID único del listado. Clave primaria."
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              to: ref('int_listings_with_metrics')
+              field: listing_id
+      - name: price_usd
+        description: "Precio del listado en dólares americanos."
+        tests:
+          - not_null
+      - name: price_ars
+        description: "Precio del listado en pesos argentinos."
+      - name: estimated_annual_revenue
+        description: "Ingresos anuales estimados en dólares americanos."
+      - name: availability
+        description: "Días disponibles en el año."
+      - name: last_review_date
+        description: "Fecha de la última reseña. Utilizada para análisis de series de tiempo."
+      - name: distance_to_attraction
+        description: "Distancia euclidiana aproximada a la atracción más cercana."
+
+  - name: dm_listings_by_location
+    description: "Tabla de agregación que resume métricas clave (precios, disponibilidad, total de listados) a nivel de distrito y barrio. Ideal para análisis comparativos y dashboards de alto nivel."
+    columns:
+      - name: district
+        description: "Distrito de la ciudad."
+        tests:
+          - not_null
+      - name: neighborhood
+        description: "Barrio específico."
+        tests:
+          - not_null
+      - name: total_listings
+        description: "Total de listados activos en la ubicación."
+        tests:
+          - not_null
+      - name: avg_price_usd
+        description: "Precio promedio de los listados en dólares americanos."
+        tests:
+          - not_null
+      - name: avg_availability
+        description: "Disponibilidad anual promedio en la ubicación."
+        tests:
+          - not_null
+
+  - name: dm_listings_by_host
+    description: "Tabla de agregación que resume las métricas a nivel de anfitrión, como el total de propiedades y la variación de precios. Útil para identificar anfitriones con múltiples listados."
+    columns:
+      - name: host_id
+        description: "ID del anfitrión."
+        tests:
+          - unique
+          - not_null
+      - name: host_name
+        description: "Nombre del anfitrión."
+      - name: total_listings
+        description: "Número total de propiedades que el anfitrión tiene en la ciudad."
+        tests:
+          - not_null
+      - name: avg_price_usd
+        description: "Precio promedio de las propiedades del anfitrión."
+      - name: max_price_usd
+        description: "Precio máximo de una propiedad del anfitrión."
+      - name: min_price_usd
+        description: "Precio mínimo de una propiedad del anfitrión."
+
+  - name: dm_listings_by_room_type
+    description: "Tabla que resume las métricas por tipo de habitación."
+    columns:
+      - name: room_type
+        description: "Tipo de habitación."
+        tests:
+          - unique
+          - not_null
+      - name: total_listings
+        description: "Total de listados de este tipo de habitación."
+        tests:
+          - not_null
+      - name: total_estimated_annual_revenue
+        description: "Revenue anual total estimado generado por este tipo de habitación."
